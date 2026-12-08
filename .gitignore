@@ -1,0 +1,10 @@
+data/raw/*
+!data/raw/.gitkeep
+data/satcat.csv
+data/catalog.csv
+events.csv
+closest.csv
+events_scored.csv
+__pycache__/
+.venv/
+.DS_Store

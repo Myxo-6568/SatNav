@@ -1,0 +1,7 @@
+sgp4
+skyfield
+numpy
+scipy
+pandas
+requests
+matplotlib
