@@ -7,14 +7,13 @@ HERE = pathlib.Path(__file__).parent
 MU, RE = 398600.4418, 6378.137
 MAX_AGE_DAYS = 3.0
 DEFAULT_RADIUS_M = {"PAY": 1.0, "R/B": 2.0, "DEB": 0.3, "UNK": 0.5}
-ISS_ID, ISS_RADIUS_M = 25544, 55.0        # ISS is ~109 m across
+ISS_ID, ISS_RADIUS_M = 25544, 55.0
 
 def build():
     files = sorted(glob.glob(str(HERE / "raw" / "*.csv")))
     df = pd.concat([pd.read_csv(f, dtype={"EPOCH": str}) for f in files])
 
     df["EPOCH_DT"] = pd.to_datetime(df["EPOCH"], utc=True)
-    # keep only the newest element set per object
     df = df.sort_values("EPOCH_DT").drop_duplicates("NORAD_CAT_ID", keep="last")
 
     now = pd.Timestamp.now(tz="UTC")
@@ -23,14 +22,21 @@ def build():
     print(f"dropping {old.sum()} objects with data older than {MAX_AGE_DAYS} days")
     df = df[~old]
 
-    n = df["MEAN_MOTION"] * 2 * np.pi / 86400          # rad/s
-    a = (MU / n**2) ** (1 / 3)                         # km
+    n = df["MEAN_MOTION"] * 2 * np.pi / 86400
+    a = (MU / n**2) ** (1 / 3)
     df["PERIGEE_KM"] = a * (1 - df["ECCENTRICITY"]) - RE
     df["APOGEE_KM"] = a * (1 + df["ECCENTRICITY"]) - RE
-    df = df[df["PERIGEE_KM"] > 100]                   # already re-entering
+    df = df[df["PERIGEE_KM"] > 100]
 
-    sat = pd.read_csv(HERE / "satcat.csv", usecols=["NORAD_CAT_ID", "OBJECT_TYPE", "RCS"])
-    df = df.merge(sat, on="NORAD_CAT_ID", how="left")
+    sat_path = HERE / "satcat.csv"
+    if sat_path.exists():
+        sat = pd.read_csv(sat_path, usecols=["NORAD_CAT_ID", "OBJECT_TYPE", "RCS"])
+        df = df.merge(sat, on="NORAD_CAT_ID", how="left")
+    else:
+        print("satcat.csv not found - using default sizes")
+        df["OBJECT_TYPE"] = "PAY"
+        df["RCS"] = np.nan
+
     df["RADIUS_M"] = np.sqrt(df["RCS"] / np.pi)
     fallback = df["OBJECT_TYPE"].map(DEFAULT_RADIUS_M).fillna(0.5)
     df["RADIUS_M"] = df["RADIUS_M"].fillna(fallback)

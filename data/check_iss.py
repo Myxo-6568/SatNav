@@ -3,7 +3,7 @@ import pathlib
 from sgp4 import omm
 from skyfield.api import load, EarthSatellite, wgs84
 
-RAW = pathlib.Path(__file__).parent / "raw" / "stations.csv"
+RAW = pathlib.Path(__file__).parent / "raw" / "active.csv"
 ts = load.timescale()
 with open(RAW) as f:
     fields = next(r for r in omm.parse_csv(f) if r["NORAD_CAT_ID"] == "25544")
