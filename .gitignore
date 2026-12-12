@@ -7,4 +7,6 @@ closest.csv
 events_scored.csv
 __pycache__/
 .venv/
-.DS_Store
+.DS_Storealerts.log
+*.png
+events_*.csv

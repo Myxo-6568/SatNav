@@ -1,0 +1,13 @@
+{
+ "name": "PES-SAT-1",
+ "perigee_km": 415,
+ "apogee_km": 425,
+ "inclination_deg": 51.64,
+ "raan_deg": "iss",
+ "arg_perigee_deg": 0,
+ "mean_anomaly_deg": 0,
+ "cd": 2.2,
+ "area_m2": 0.06,
+ "mass_kg": 4.0,
+ "radius_m": 0.3
+}
