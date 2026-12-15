@@ -1,0 +1,132 @@
+SatNav live dashboard guide
+==========================
+
+Launch the live dashboard from Terminal in the project folder:
+
+  source .venv/bin/activate
+  python main.py
+
+The window uses five tabs. Click a tab or press its number key (1-5).
+The dashboard updates once per second; its orbital data comes from SGP4.
+
+Shared header and controls
+--------------------------
+The top header shows the selected mode (ISS, CUSTOM SAT, or DEMO), current
+risk tier, playback speed, and simulated UTC time. The bottom line shows
+the current pause/re-screen state and keyboard shortcuts.
+
+  Space   Pause or resume simulated time.
+  + / =   Double playback speed.
+  -       Halve playback speed (minimum x1).
+  0       Resume at real time (x1) from current real UTC time.
+  Z       Toggle the local +/-300 km view in the 3D tab.
+  R       Request an immediate background re-screen.
+  S       Save a dashboard screenshot PNG in the folder used to start it.
+
+Tab 1: 3D plot
+--------------
+The clean 3D scene shows Earth, the primary satellite, its one-orbit path,
+nearby objects, and a direction line for the velocity vector. Plot axes and
+the standard Matplotlib framing are hidden. The orbit path is projected over
+the globe so it stays visible: solid cyan marks the near side and dashed pale
+blue marks the far side. This line style communicates depth; the path still
+comes from the satellite's SGP4 positions. The velocity line shows direction,
+not actual vector length (use the speed and velocity values in the panel for
+measurements). The scale label states whether the scene is Earth-centred TEME
+or the local relative view. Press Z to switch to the +/-300 km local view;
+press Z again to return to Earth.
+
+The telemetry panel shows:
+
+  Altitude and orbit speed   Current values propagated from SGP4.
+  Subpoint                  Approximate spherical latitude and longitude.
+  Position r / velocity v   Current TEME components in km and km/s.
+  Radial speed               How quickly distance from Earth is changing;
+                             positive is outward, negative is inward.
+  Flight-path angle          Angle between velocity and the local horizontal.
+  h / epsilon                Specific angular momentum and specific orbital
+                             energy, in km^2/s and km^2/s^2.
+  a / e                      SGP4 mean semi-major axis and eccentricity.
+  i / RAAN                   Inclination and ascending-node angle.
+  omega / M                  Argument of perigee and mean anomaly.
+  rp / ra / T                Approximate perigee/apogee altitude and period.
+  GP epoch / data age        Timestamp of the source orbit elements and how
+                             old they are relative to the simulated clock.
+
+The orbital elements are the SGP4 mean elements from the source GP data;
+the live position and velocity are the propagated state. The plot overlay
+shows the next screened approach, when one is available.
+
+Tab 2: Ground track
+-------------------
+This plot shows the primary satellite's predicted path over latitude and
+longitude for approximately one orbit. The star marks its current ground
+position; dots show the current ground positions of the 10 nearest objects.
+Longitude is wrapped at +/-180 degrees to avoid drawing a false line across
+the map.
+
+Tab 3: Close approaches
+-----------------------
+This table lists predicted close approaches in the selected look-ahead
+window (72 hours by default), ordered by highest risk tier first, then
+smallest miss distance, then earliest TCA. This keeps WARNING and ALERT
+events visible even when many SAFE approaches happen sooner. Use PREV/NEXT
+to browse every event; the page count shows how many are available.
+
+  TCA (UTC)   Time of closest approach in Coordinated Universal Time.
+  Countdown   Time remaining until TCA.
+  Object      Catalog name of the approaching object.
+  Miss km     Predicted minimum separation, in kilometres.
+  Rel. km/s   Relative speed at closest approach.
+  Pc          Rough maximum collision probability estimate.
+  Tier        SAFE, WATCH, WARNING, or ALERT.
+
+The initial screen uses the selected look-ahead period (72 hours by
+default) and includes events within 50 km. A background screen refreshes
+six hours ahead every 10 simulated minutes. If there are no events, the
+table says so; zero close approaches is normal for the real ISS.
+
+Tab 4: 10 closest live
+----------------------
+This table lists the nearest tracked objects at the current simulated time:
+
+  Object          Catalog name.
+  NORAD ID        Catalog number; IDs identify objects more reliably than
+                  names.
+  Range km        Current straight-line separation from the primary.
+  Trend           CLOSING means the range is decreasing now; OPENING means
+                  it is increasing.
+  Linear CPA km   Closest distance if both objects continued in straight
+                  lines at their current velocities.
+  In              Estimated time until that point, or "-" if it is already
+                  in the past.
+
+Linear CPA is a quick estimate, not the orbit-propagated result in Tab 3.
+In ISS mode, the app omits catalog objects whose orbit elements and epoch
+match the ISS within the precision of the published GP data. CelesTrak may
+list docked vehicles and station modules as separate objects with nearly
+identical orbit records; tiny computed differences between them are not
+meaningful collision distances.
+
+Tab 5: Danger warning
+---------------------
+The large tier is the worst predicted tier among events expected in the
+next 24 hours. Alerter hysteresis makes a falling tier wait for two lower
+readings, preventing the status from flickering.
+
+  SAFE     No higher tier in the next 24 hours.
+  WATCH    Predicted miss distance is under 5 km.
+  WARNING  Miss distance is under 1 km or Pc is above 1e-5.
+  ALERT    Pc is above 1e-4.
+
+The priority-events table lists up to six events in that 24-hour window.
+Pc is only a rough size-and-distance estimate; this prototype does not
+include orbit uncertainty and is not an operational collision warning
+system.
+
+Terminal output
+---------------
+At startup, Terminal prints the primary satellite, number of comparison
+objects, and screening progress. When screening finishes, it reports how
+many approaches were within 50 km and how many were within 5 km. A demo
+run should print a FAKE-TEST alert.
